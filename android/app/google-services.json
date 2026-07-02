@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "87611865282",
+    "firebase_url": "https://maybach-ada7d-default-rtdb.firebaseio.com",
+    "project_id": "maybach-ada7d",
+    "storage_bucket": "maybach-ada7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:87611865282:android:b02f25ecd2020f09a2235b",
+        "android_client_info": {
+          "package_name": "com.example.maybach"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGvKSB8dF0loCqx2G3hgIWnBg0GloWToI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

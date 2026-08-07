@@ -72,7 +72,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       final userToSave = await _uploadPhotoIfNeeded(event.user);
       await saveProfileUseCase(userToSave);
-      emit(ProfileLoaded(userToSave));
+      emit(ProfileSaved(userToSave));
     } catch (e) {
       emit(ProfileError(e.toString()));
     }

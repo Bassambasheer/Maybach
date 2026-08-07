@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:maybach/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:maybach/features/nearby/presentation/bloc/nearby_event.dart';
+import 'package:maybach/core/constants/app_strings.dart';
+import 'package:maybach/core/theme/app_colors.dart';
 import 'package:maybach/features/nearby/presentation/bloc/nearby_state.dart';
 
 class RequestsPage extends StatelessWidget {
@@ -15,13 +17,13 @@ class RequestsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Connection Requests'),
+        title: const Text(AppStrings.connectionRequests),
       ),
       body: BlocBuilder<NearbyBloc, NearbyState>(
         builder: (context, state) {
           if (state is! NearbyActive) {
             return const Center(
-              child: Text('You are currently offline.'),
+              child: Text(AppStrings.offlineMessage),
             );
           }
 
@@ -42,7 +44,7 @@ class RequestsPage extends StatelessWidget {
                   Icon(Icons.inbox_rounded, size: 64, color: colorScheme.onSurface.withValues(alpha: 0.2)),
                   const SizedBox(height: 16),
                   Text(
-                    'No new requests',
+                    AppStrings.noNewRequests,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -60,8 +62,8 @@ class RequestsPage extends StatelessWidget {
             itemBuilder: (context, index) {
               final req = allRequests[index];
               final avatarColor = req.fromUserGender == 'male' 
-                  ? const Color(0xFF4A90D9) 
-                  : const Color(0xFFE91E8C);
+                  ? AppColors.maleAccent 
+                  : AppColors.femaleAccent;
 
               return Card(
                 elevation: 0,
@@ -142,8 +144,8 @@ class RequestsPage extends StatelessWidget {
                                 context.read<NearbyBloc>().add(RespondToRequest(requestId: req.id, accept: true));
                               },
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFF00C853).withValues(alpha: 0.1),
-                                foregroundColor: const Color(0xFF00C853),
+                                backgroundColor: AppColors.successAccent.withValues(alpha: 0.1),
+                                foregroundColor: AppColors.successAccent,
                               ),
                               icon: const Icon(Icons.check_rounded),
                             ),
@@ -153,10 +155,10 @@ class RequestsPage extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF00C853).withValues(alpha: 0.1),
+                            color: AppColors.successAccent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text('Accepted', style: TextStyle(color: Color(0xFF00C853), fontSize: 12, fontWeight: FontWeight.bold)),
+                          child: const Text(AppStrings.accepted, style: TextStyle(color: AppColors.successAccent, fontSize: 12, fontWeight: FontWeight.bold)),
                         )
                       else
                         Container(

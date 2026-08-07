@@ -4,14 +4,19 @@ import 'package:maybach/features/profile/presentation/pages/profile_setup_page.d
 import 'package:maybach/features/nearby/presentation/pages/home_page.dart';
 import 'package:maybach/features/profile/presentation/pages/profile_page.dart';
 import 'package:maybach/features/nearby/presentation/pages/requests_page.dart';
+import 'package:maybach/features/shared/pages/onboarding_page.dart';
+import 'package:maybach/features/profile/data/models/user_model.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case '/':
         return _fadeRoute(const SplashPage());
+      case '/onboarding':
+        return _fadeRoute(const OnboardingPage());
       case '/setup':
-        return _fadeRoute(const ProfileSetupPage());
+        final user = settings.arguments as UserModel?;
+        return _fadeRoute(ProfileSetupPage(existingUser: user));
       case '/home':
         return _fadeRoute(const HomePage());
       case '/profile':

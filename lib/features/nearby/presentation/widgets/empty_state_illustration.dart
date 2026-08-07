@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-class EmptyStateIllustration extends StatelessWidget {
+class EmptyStateIllustration extends StatefulWidget {
   final String title;
   final String subtitle;
   final IconData icon;
@@ -15,51 +16,42 @@ class EmptyStateIllustration extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (showPulse)
-          _PulsingIcon(icon: icon)
-        else
-          Icon(icon, size: 80, color: Theme.of(context).colorScheme.primary.withOpacity(0.5)),
-        const SizedBox(height: 24),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
+  State<EmptyStateIllustration> createState() => _EmptyStateIllustrationState();
 }
 
-class _PulsingIcon extends StatefulWidget {
-  final IconData icon;
-  const _PulsingIcon({required this.icon});
-
-  @override
-  State<_PulsingIcon> createState() => _PulsingIconState();
-}
-
-class _PulsingIconState extends State<_PulsingIcon> with SingleTickerProviderStateMixin {
+class _EmptyStateIllustrationState extends State<EmptyStateIllustration> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _opacityAnimation;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat();
+      duration: const Duration(milliseconds: 2500),
+    );
+
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.5).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+    _opacityAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+
+    if (widget.showPulse) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(EmptyStateIllustration oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showPulse && !oldWidget.showPulse) {
+      _controller.repeat();
+    } else if (!widget.showPulse && oldWidget.showPulse) {
+      _controller.stop();
+    }
   }
 
   @override
@@ -70,27 +62,63 @@ class _PulsingIconState extends State<_PulsingIcon> with SingleTickerProviderSta
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 100 + (30 * _controller.value),
-              height: 100 + (30 * _controller.value),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(1.0 - _controller.value),
-                  width: 2,
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              if (widget.showPulse)
+                AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, child) {
+                    return Transform.scale(
+                      scale: _scaleAnimation.value,
+                      child: Opacity(
+                        opacity: _opacityAnimation.value,
+                        child: Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFD4AF37), width: 1.5),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
+              Icon(
+                widget.icon,
+                size: 64,
+                color: const Color(0xFFD4AF37).withValues(alpha: 0.5),
               ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Text(
+            widget.title.toUpperCase(),
+            style: GoogleFonts.outfit(
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 4,
+              color: Colors.white,
             ),
-            Icon(widget.icon, size: 60, color: Theme.of(context).colorScheme.primary),
-          ],
-        );
-      },
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            widget.subtitle,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: Colors.white54,
+              height: 1.6,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }

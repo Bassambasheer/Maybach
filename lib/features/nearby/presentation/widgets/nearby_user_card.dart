@@ -1,8 +1,14 @@
 import 'dart:io';
+import 'dart:ui';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:maybach/core/constants/app_strings.dart';
+import 'package:maybach/core/theme/app_colors.dart';
 import 'package:maybach/features/nearby/domain/entities/nearby_user.dart';
+import 'package:maybach/features/nearby/presentation/pages/full_screen_image_page.dart';
 
 class NearbyUserCard extends StatelessWidget {
   final NearbyUser user;
@@ -20,193 +26,311 @@ class NearbyUserCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    
-    // Females can always see fully. Males can only see fully if request is accepted.
-    final bool canSeeFully = currentUserGender == 'female' || requestStatus == 'accepted';
+    final bool canSeeFully =
+        currentUserGender == 'female' || requestStatus == 'accepted';
     final bool isPending = requestStatus == 'pending';
     final bool isAccepted = requestStatus == 'accepted';
-    
-    final avatarColor = user.gender == 'male' ? const Color(0xFF4A90D9) : const Color(0xFFE91E8C);
 
-    return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerHighest.withOpacity(0.3),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: colorScheme.outline.withOpacity(0.1),
-          width: 1,
-        ),
+    final Color accentColor = user.gender == 'male' 
+        ? AppColors.maleAccent 
+        : AppColors.femaleAccent;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 24,
+            spreadRadius: 2,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            // Avatar (always visible now)
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [avatarColor.withOpacity(0.7), avatarColor],
-                ),
-              ),
-              child: Padding(
-                  padding: const EdgeInsets.all(2),
+            // 1. Background Image
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () {
+                  if (canSeeFully && user.photoPath != null) {
+                    Navigator.of(context).push(
+                      PageRouteBuilder(
+                        pageBuilder: (context, animation, secondaryAnimation) =>
+                            FullScreenImagePage(user: user),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              );
+                            },
+                      ),
+                    );
+                  }
+                },
+                child: Hero(
+                  tag: 'user_image_${user.id}',
                   child: Container(
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
+                    color: const Color(0xFF141414),
                     child: user.photoPath != null
-                        ? ClipOval(
-                            child: user.photoPath!.startsWith('http')
-                                ? CachedNetworkImage(
-                                    imageUrl: user.photoPath!,
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    placeholder: (context, url) => Icon(Icons.person, color: colorScheme.onSurfaceVariant),
-                                    errorWidget: (context, url, error) => Icon(Icons.person_off, color: colorScheme.onSurfaceVariant),
-                                  )
-                                : (!kIsWeb)
-                                    ? Image.file(
-                                        File(user.photoPath!),
-                                        fit: BoxFit.cover,
-                                        width: double.infinity,
-                                        height: double.infinity,
-                                        errorBuilder: (context, error, stackTrace) => Icon(Icons.person_off, color: colorScheme.onSurfaceVariant),
-                                      )
-                                    : Icon(Icons.person_off, color: colorScheme.onSurfaceVariant),
-                          )
+                        ? user.photoPath!.startsWith('http')
+                              ? CachedNetworkImage(
+                                  imageUrl: user.photoPath!,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Center(
+                                    child: CircularProgressIndicator(
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) => Icon(
+                                    Icons.person,
+                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24),
+                                    size: 80,
+                                  ),
+                                )
+                              : (!kIsWeb)
+                              ? Image.file(
+                                  File(user.photoPath!),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Icon(
+                                        Icons.person,
+                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24),
+                                        size: 80,
+                                      ),
+                                )
+                              : Icon(
+                                  Icons.person,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24),
+                                  size: 80,
+                                )
                         : Icon(
-                            user.gender == 'male' ? Icons.male_rounded : Icons.female_rounded,
-                            size: 30,
-                            color: avatarColor,
+                            Icons.person,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24),
+                            size: 80,
                           ),
                   ),
                 ),
-            ),
-            const SizedBox(width: 16),
-            
-            // Info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        size: 14,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          user.distanceText,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: colorScheme.onSurface.withOpacity(0.6),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (canSeeFully && user.phone.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.phone_rounded,
-                          size: 14,
-                          color: colorScheme.secondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            user.phone,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.onSurface.withOpacity(0.6),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (canSeeFully && user.instagramId != null && user.instagramId!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.camera_alt_rounded,
-                          size: 14,
-                          color: const Color(0xFFE1306C),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '@${user.instagramId}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.onSurface.withOpacity(0.6),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
               ),
             ),
-            
-            // Action Button
-            if (isAccepted)
+
+            // 2. Privacy Blur Overlay (for blurred state)
+            if (!canSeeFully)
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(32),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    child: Container(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                                border: Border.all(
+                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.lock_outline_rounded,
+                                size: 32,
+                                color: Theme.of(context).colorScheme.primary, // Gold Lock
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 32),
+                              child: Text(
+                                'MUTUAL CONNECTION REQUIRED',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  letterSpacing: 2,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Unveil profile upon request acceptance',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: Colors.white70,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // 3. Gradient Overlay (Only if fully visible)
+            if (canSeeFully)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00C853).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF00C853)),
-                    SizedBox(width: 4),
-                    Text('Connected', style: TextStyle(color: Color(0xFF00C853), fontSize: 10, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              )
-            else if (currentUserGender == 'male')
-              FilledButton.icon(
-                onPressed: isPending ? null : onSendRequest,
-                icon: Icon(
-                  isPending ? Icons.access_time_rounded : Icons.favorite_rounded,
-                  size: 14,
-                ),
-                label: Text(isPending ? 'Sent' : 'Request', style: const TextStyle(fontSize: 11)),
-                style: FilledButton.styleFrom(
-                  backgroundColor: isPending 
-                    ? colorScheme.surfaceContainerHighest
-                    : colorScheme.primary,
-                  foregroundColor: isPending 
-                    ? colorScheme.onSurface
-                    : colorScheme.onPrimary,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                  visualDensity: VisualDensity.compact,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.4),
+                      Colors.black.withValues(alpha: 0.8),
+                    ],
+                    stops: const [0.4, 0.7, 1.0],
+                  ),
                 ),
               ),
+
+            // 4. Frosted glassmorphic card label at the bottom
+            Positioned(
+              bottom: 16,
+              left: 16,
+              right: 16,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
+                        width: 1,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                user.name,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Gender Accent Tag
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: accentColor.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: accentColor.withValues(alpha: 0.3)),
+                              ),
+                              child: Text(
+                                user.gender.toUpperCase(),
+                                style: GoogleFonts.inter(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                  color: accentColor,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_rounded,
+                              size: 14,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              user.distanceText,
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (canSeeFully && user.phone.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.phone_rounded,
+                                size: 14,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                user.phone,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (canSeeFully && user.instagramId != null && user.instagramId!.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.camera_alt_rounded,
+                                size: 14,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '@${user.instagramId}',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // 5. Luxury Double-Stroke Gold Border Frame
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+                    width: 2.0,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

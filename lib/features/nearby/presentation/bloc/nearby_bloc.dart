@@ -43,6 +43,9 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
       return;
     }
 
+    final currentInitial = state;
+    final incoming = currentInitial is NearbyActive ? currentInitial.incomingRequests : (currentInitial is NearbyInactive ? currentInitial.incomingRequests : <ConnectionRequest>[]);
+    final sent = currentInitial is NearbyActive ? currentInitial.sentRequests : (currentInitial is NearbyInactive ? currentInitial.sentRequests : <ConnectionRequest>[]);
     emit(NearbyLoading());
 
     try {
@@ -70,7 +73,7 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
         (requests) => add(RequestsUpdated(requests)),
       );
 
-      emit(const NearbyActive(isDiscovering: true));
+      emit(NearbyActive(isDiscovering: true, incomingRequests: incoming, sentRequests: sent));
     } catch (e) {
       emit(NearbyError('Discovery failed: $e'));
     }
@@ -84,7 +87,10 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     _requestsSubscription?.cancel();
     await syncService.goOffline();
     await locationService.stopTracking();
-    emit(NearbyInactive());
+    final current = state;
+    final incoming = current is NearbyActive ? current.incomingRequests : (current is NearbyInactive ? current.incomingRequests : <ConnectionRequest>[]);
+    final sent = current is NearbyActive ? current.sentRequests : (current is NearbyInactive ? current.sentRequests : <ConnectionRequest>[]);
+    emit(NearbyInactive(incomingRequests: incoming, sentRequests: sent));
   }
 
   void _onNearbyUsersUpdated(
@@ -131,7 +137,8 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
         final updatedSent = [...current.sentRequests, request];
         emit(current.copyWith(sentRequests: updatedSent));
       } catch (e) {
-        // Keep current state on error
+        emit(NearbyError('Failed to send request: $e'));
+        emit(current); // Restore active state
       }
     }
   }
@@ -155,7 +162,8 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
 
         emit(current.copyWith(incomingRequests: updatedRequests));
       } catch (e) {
-        // Keep current state on error
+        emit(NearbyError('Failed to respond to request: $e'));
+        emit(current); // Restore active state
       }
     }
   }

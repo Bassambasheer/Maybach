@@ -62,7 +62,16 @@ class NearbyActive extends NearbyState {
   List<Object?> get props => [nearbyUsers, incomingRequests, sentRequests, isDiscovering];
 }
 
-class NearbyInactive extends NearbyState {}
+class NearbyInactive extends NearbyState {
+  final List<ConnectionRequest> incomingRequests;
+  final List<ConnectionRequest> sentRequests;
+  const NearbyInactive({
+    this.incomingRequests = const [],
+    this.sentRequests = const [],
+  });
+  @override
+  List<Object?> get props => [incomingRequests, sentRequests];
+}
 
 class NearbyError extends NearbyState {
   final String message;

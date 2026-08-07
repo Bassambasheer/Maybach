@@ -38,17 +38,17 @@ class FirebaseSyncService implements NearbySyncService {
     
     final userRef = _db.ref('active_users/${currentUser.id}');
     
-    // Write current user info to active_users
-    await userRef.set({
+    // Write current user info to active_users (sanitize to remove nulls on Web)
+    await userRef.set(_sanitizeMap({
       'name': currentUser.name,
       'phone': currentUser.phone,
       'gender': currentUser.gender,
-      'photoPath': currentUser.photoPath, // local path, normally a network URL for real app
+      'photoPath': currentUser.photoPath, 
       'instagramId': currentUser.instagramId,
       'latitude': location.latitude,
       'longitude': location.longitude,
       'lastSeen': DateTime.now().millisecondsSinceEpoch,
-    });
+    }));
 
     // Remove user when they disconnect
     userRef.onDisconnect().remove();
@@ -170,7 +170,7 @@ class FirebaseSyncService implements NearbySyncService {
 
   @override
   Future<void> sendRequest(ConnectionRequest request) async {
-    await _db.ref('requests/${request.id}').set({
+    await _db.ref('requests/${request.id}').set(_sanitizeMap({
       'fromUserId': request.fromUserId,
       'fromUserName': request.fromUserName,
       'fromUserPhone': request.fromUserPhone,
@@ -185,7 +185,7 @@ class FirebaseSyncService implements NearbySyncService {
       'toUserInstagramId': request.toUserInstagramId,
       'status': request.status,
       'timestamp': request.timestamp.millisecondsSinceEpoch,
-    });
+    }));
   }
 
   @override
@@ -193,5 +193,9 @@ class FirebaseSyncService implements NearbySyncService {
     await _db.ref('requests/$requestId').update({
       'status': status,
     });
+  }
+
+  Map<String, dynamic> _sanitizeMap(Map<String, dynamic> map) {
+    return Map<String, dynamic>.from(map)..removeWhere((key, value) => value == null);
   }
 }

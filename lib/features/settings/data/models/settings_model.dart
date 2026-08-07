@@ -5,27 +5,36 @@ class SettingsModel extends Equatable {
   final bool isActive;
   final bool isDarkMode;
   final bool useMockLocation;
+  final bool hasSeenOnboarding;
 
   const SettingsModel({
     this.isActive = false,
     this.isDarkMode = false,
-    this.useMockLocation = true,
+    this.useMockLocation = false,
+    this.hasSeenOnboarding = false,
   });
 
   SettingsModel copyWith({
     bool? isActive,
     bool? isDarkMode,
     bool? useMockLocation,
+    bool? hasSeenOnboarding,
   }) {
     return SettingsModel(
       isActive: isActive ?? this.isActive,
       isDarkMode: isDarkMode ?? this.isDarkMode,
       useMockLocation: useMockLocation ?? this.useMockLocation,
+      hasSeenOnboarding: hasSeenOnboarding ?? this.hasSeenOnboarding,
     );
   }
 
   @override
-  List<Object?> get props => [isActive, isDarkMode, useMockLocation];
+  List<Object?> get props => [
+    isActive,
+    isDarkMode,
+    useMockLocation,
+    hasSeenOnboarding,
+  ];
 }
 
 class SettingsModelAdapter extends TypeAdapter<SettingsModel> {
@@ -43,17 +52,20 @@ class SettingsModelAdapter extends TypeAdapter<SettingsModel> {
       isActive: fields[0] as bool? ?? false,
       isDarkMode: fields[1] as bool? ?? false,
       useMockLocation: fields[2] as bool? ?? true,
+      hasSeenOnboarding: fields[3] as bool? ?? false,
     );
   }
 
   @override
   void write(BinaryWriter writer, SettingsModel obj) {
-    writer.writeByte(3);
+    writer.writeByte(4);
     writer.writeByte(0);
     writer.write(obj.isActive);
     writer.writeByte(1);
     writer.write(obj.isDarkMode);
     writer.writeByte(2);
     writer.write(obj.useMockLocation);
+    writer.writeByte(3);
+    writer.write(obj.hasSeenOnboarding);
   }
 }

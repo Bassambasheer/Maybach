@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:maybach/core/constants/app_strings.dart';
+import 'package:maybach/core/theme/app_colors.dart';
 import 'package:maybach/features/profile/data/models/user_model.dart';
 import 'package:maybach/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:maybach/features/profile/presentation/bloc/profile_event.dart';
@@ -14,7 +17,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 class ProfileSetupPage extends StatefulWidget {
-  const ProfileSetupPage({super.key});
+  final UserModel? existingUser;
+  const ProfileSetupPage({super.key, this.existingUser});
 
   @override
   State<ProfileSetupPage> createState() => _ProfileSetupPageState();
@@ -34,6 +38,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
   @override
   void initState() {
     super.initState();
+    if (widget.existingUser != null) {
+      _nameController.text = widget.existingUser!.name;
+      _phoneController.text = widget.existingUser!.phone;
+      _instagramController.text = widget.existingUser!.instagramId ?? '';
+      _gender = widget.existingUser!.gender;
+      _photoPath = widget.existingUser!.photoPath;
+    }
     _animController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -151,14 +162,18 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
   void _saveProfile() {
     if (_formKey.currentState?.validate() ?? false) {
       final user = UserModel(
-        id: const Uuid().v4(),
+        id: widget.existingUser?.id ?? const Uuid().v4(),
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         gender: _gender,
         photoPath: _photoPath,
         instagramId: _instagramController.text.trim().isEmpty ? null : _instagramController.text.trim(),
       );
-      context.read<ProfileBloc>().add(SaveProfile(user));
+      if (widget.existingUser != null) {
+        context.read<ProfileBloc>().add(UpdateProfile(user));
+      } else {
+        context.read<ProfileBloc>().add(SaveProfile(user));
+      }
     }
   }
 
@@ -169,7 +184,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
     return BlocListener<ProfileBloc, ProfileState>(
       listener: (context, state) {
         if (state is ProfileSaved) {
-          Navigator.of(context).pushReplacementNamed('/home');
+          if (widget.existingUser != null) {
+            Navigator.of(context).pop();
+          } else {
+            Navigator.of(context).pushReplacementNamed('/home');
+          }
         } else if (state is ProfileError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -215,16 +234,15 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                       const SizedBox(height: 20),
                       // Header
                       Text(
-                        'Create Your Profile',
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
+                        widget.existingUser != null ? AppStrings.saveChanges : AppStrings.createProfile,
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: colorScheme.onSurface,
                             ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Let nearby people discover you',
+                        widget.existingUser != null ? 'Update your personal details' : 'Let nearby people discover you',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: colorScheme.onSurface.withOpacity(0.6),
                         ),
@@ -374,7 +392,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                           hintText: 'e.g. username',
                           prefixIcon: Icon(
                             Icons.camera_alt_rounded,
-                            color: const Color(0xFFE1306C),
+                            color: AppColors.instagramAccent,
                           ),
                         ),
                       ),
@@ -400,8 +418,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                               label: 'Male',
                               icon: Icons.male_rounded,
                               isSelected: _gender == 'male',
-                              color: const Color(0xFF4A90D9),
-                              onTap: () => setState(() => _gender = 'male'),
+                              color: AppColors.maleAccent,
+                              onTap: () {
+                                if (widget.existingUser == null) {
+                                  setState(() => _gender = 'male');
+                                }
+                              },
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -410,8 +432,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                               label: 'Female',
                               icon: Icons.female_rounded,
                               isSelected: _gender == 'female',
-                              color: const Color(0xFFE91E8C),
-                              onTap: () => setState(() => _gender = 'female'),
+                              color: AppColors.femaleAccent,
+                              onTap: () {
+                                if (widget.existingUser == null) {
+                                  setState(() => _gender = 'female');
+                                }
+                              },
                             ),
                           ),
                         ],
@@ -441,9 +467,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Text(
-                                      'Get Started',
-                                      style: TextStyle(
+                                  : Text(
+                                      widget.existingUser != null ? AppStrings.saveChanges : AppStrings.createProfile,
+                                      style: GoogleFonts.inter(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 0.5,
